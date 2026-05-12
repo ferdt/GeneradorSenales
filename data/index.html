@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Señales ESP32</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap');
+
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --text-main: #f8fafc;
+            --text-muted: #cbd5e1;
+            --border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,1) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,1) 0, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .glass-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 32px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .control-group {
+            margin-bottom: 24px;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text-muted);
+        }
+
+        .val-display {
+            color: var(--primary);
+            font-weight: 800;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            outline: none;
+            border: 1px solid var(--border-color);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        select {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            color: var(--text-main);
+            font-size: 16px;
+            outline: none;
+            appearance: none;
+            cursor: pointer;
+        }
+
+        select:focus {
+            border-color: var(--primary);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 800;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, var(--primary), #8b5cf6);
+            box-shadow: 0 10px 20px -10px rgba(59, 130, 246, 0.7);
+        }
+
+        .btn-start:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 25px -10px rgba(59, 130, 246, 0.9);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, var(--danger), #b91c1c);
+            box-shadow: 0 10px 20px -10px rgba(239, 68, 68, 0.7);
+        }
+
+        .btn-stop:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 25px -10px rgba(239, 68, 68, 0.9);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 24px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #64748b;
+        }
+
+        .running .dot {
+            background: #22c55e;
+            box-shadow: 0 0 10px #22c55e;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        /* Toast notification */
+        #toast {
+            position: fixed;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            transition: bottom 0.3s ease;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        #toast.show {
+            bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="glass-card">
+            <div class="header">
+                <h1>SignalGen ESP32</h1>
+                <p>Generador de Pulsos y PWM</p>
+            </div>
+
+            <div class="control-group">
+                <label>
+                    <span>Frecuencia (Hz)</span>
+                    <span class="val-display" id="freqVal">1000 Hz</span>
+                </label>
+                <input type="range" id="freqSlider" min="1" max="10000" step="1" value="1000">
+            </div>
+
+            <div class="control-group">
+                <label>
+                    <span>Duty Cycle (%)</span>
+                    <span class="val-display" id="dutyVal">50 %</span>
+                </label>
+                <input type="range" id="dutySlider" min="0" max="100" step="1" value="50">
+            </div>
+
+            <div class="control-group">
+                <label><span>Pin de Salida</span></label>
+                <select id="pinSelect">
+                    <option value="2">GPIO 2 (Led Integrado)</option>
+                    <option value="4">GPIO 4</option>
+                    <option value="12">GPIO 12</option>
+                    <option value="13">GPIO 13</option>
+                    <option value="14">GPIO 14</option>
+                    <option value="25">GPIO 25</option>
+                    <option value="26">GPIO 26</option>
+                    <option value="27">GPIO 27</option>
+                    <option value="32">GPIO 32</option>
+                    <option value="33">GPIO 33</option>
+                </select>
+            </div>
+
+            <button id="toggleBtn" class="btn btn-start">Iniciar Señal</button>
+
+            <div class="status-indicator" id="statusBox">
+                <div class="dot"></div>
+                <span id="statusText">Detenido</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast">Ajustes guardados</div>
+
+    <script>
+        const freqSlider = document.getElementById('freqSlider');
+        const dutySlider = document.getElementById('dutySlider');
+        const freqVal = document.getElementById('freqVal');
+        const dutyVal = document.getElementById('dutyVal');
+        const pinSelect = document.getElementById('pinSelect');
+        const toggleBtn = document.getElementById('toggleBtn');
+        const statusBox = document.getElementById('statusBox');
+        const statusText = document.getElementById('statusText');
+        const toast = document.getElementById('toast');
+
+        let isRunning = false;
+        let updateTimeout = null;
+
+        // Formato para mostrar grandes números
+        const formatFreq = (val) => val >= 1000 ? (val/1000).toFixed(1) + ' kHz' : val + ' Hz';
+
+        // Eventos UI
+        freqSlider.addEventListener('input', (e) => {
+            freqVal.innerText = formatFreq(e.target.value);
+            scheduleUpdate();
+        });
+
+        dutySlider.addEventListener('input', (e) => {
+            dutyVal.innerText = e.target.value + ' %';
+            scheduleUpdate();
+        });
+
+        pinSelect.addEventListener('change', scheduleUpdate);
+
+        toggleBtn.addEventListener('click', () => {
+            if (isRunning) {
+                stopSignal();
+            } else {
+                startSignal();
+            }
+        });
+
+        function showToast(msg) {
+            toast.innerText = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        // Comunicacion con API
+        function scheduleUpdate() {
+            if (updateTimeout) clearTimeout(updateTimeout);
+            updateTimeout = setTimeout(() => {
+                sendConfig();
+            }, 300); // debounce 300ms
+        }
+
+        async function sendConfig() {
+            const payload = {
+                freq: parseInt(freqSlider.value),
+                duty: parseInt(dutySlider.value),
+                pin: parseInt(pinSelect.value)
+            };
+            try {
+                await fetch('/api/config', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                showToast("Configuración aplicada");
+            } catch (err) {
+                console.error("Error sending config:", err);
+            }
+        }
+
+        async function startSignal() {
+            try {
+                await fetch('/api/start', { method: 'POST' });
+                setRunningState(true);
+            } catch (err) {
+                console.error("Error starting:", err);
+            }
+        }
+
+        async function stopSignal() {
+            try {
+                await fetch('/api/stop', { method: 'POST' });
+                setRunningState(false);
+            } catch (err) {
+                console.error("Error stopping:", err);
+            }
+        }
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                
+                freqSlider.value = data.freq;
+                freqVal.innerText = formatFreq(data.freq);
+                
+                dutySlider.value = data.duty;
+                dutyVal.innerText = data.duty + ' %';
+                
+                pinSelect.value = data.pin;
+                
+                setRunningState(data.running);
+            } catch (err) {
+                console.error("Error fetching status:", err);
+            }
+        }
+
+        function setRunningState(running) {
+            isRunning = running;
+            if (running) {
+                toggleBtn.innerText = "Detener Señal";
+                toggleBtn.className = "btn btn-stop";
+                statusBox.classList.add('running');
+                statusText.innerText = "Generando...";
+            } else {
+                toggleBtn.innerText = "Iniciar Señal";
+                toggleBtn.className = "btn btn-start";
+                statusBox.classList.remove('running');
+                statusText.innerText = "Detenido";
+            }
+        }
+
+        // Cargar estado inicial
+        fetchStatus();
+    </script>
+</body>
+</html>
